@@ -1,0 +1,6 @@
+{
+  "name": "CERTIFIED MAC",
+  "description": "Experience Mac. Experience More. Discover, compare, and explore MacBook Air, MacBook Pro, iMac, Mac mini, Mac Studio, and Mac accessories.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

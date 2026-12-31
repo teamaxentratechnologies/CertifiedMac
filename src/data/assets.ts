@@ -1,0 +1,26 @@
+/**
+ * Centralized media registry.
+ * Bundled renders in /src/assets/images/ act as reliable studio visuals so the
+ * preview renders with zero broken URLs. Replace individual entries with your
+ * authorized, licensed photography placed under /public/assets/ (see README.md).
+ */
+export const MEDIA_ASSETS = {
+  heroMacbookDark: '/src/assets/images/hero_macbook_dark_1798705415047.jpg',
+  macbookProShowcase: '/src/assets/images/macbook_pro_showcase_1798705414804.jpg',
+  macbookAirLight: '/src/assets/images/macbook_air_light_1798705414740.jpg',
+  imacStudioDisplay: '/src/assets/images/imac_studio_display_1798705417115.jpg',
+  macMiniDark: '/src/assets/images/mac_mini_dark_1798705417193.jpg',
+  macStudioPro: '/src/assets/images/mac_studio_pro_1798705418072.jpg',
+} as const;
+
+/**
+ * Optional licensed video backdrop slot. Leave null until an authorized MP4
+ * asset is placed in /public/assets/hero-mac-loop.mp4.
+ */
+export const OPTIONAL_VIDEO_ASSETS: {
+  heroLoopMp4: string | null;
+  heroPoster: string;
+} = {
+  heroLoopMp4: null,
+  heroPoster: MEDIA_ASSETS.heroMacbookDark,
+};

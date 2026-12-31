@@ -3,6 +3,7 @@ import { CheckCircle2, Info, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-rea
 import { useCart } from '../hooks/useCart';
 import { Link } from '../hooks/useRouter';
 import { formatINR } from '../utils/format';
+import { isValidIndianMobile } from '../utils/validation';
 import { MediaFrame } from '../components/ui/MediaFrame';
 
 interface OrderReceipt {
@@ -34,8 +35,10 @@ export function CheckoutPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
 
+  const safeSubtotalINR = Number.isFinite(subtotalINR) && subtotalINR >= 0 ? subtotalINR : 0;
   const deliveryFee = deliveryMethod === 'priority' ? 1500 : 0;
-  const totalINR = subtotalINR + (items.length > 0 ? deliveryFee : 0);
+  const rawTotalINR = safeSubtotalINR + (items.length > 0 ? deliveryFee : 0);
+  const totalINR = Number.isFinite(rawTotalINR) && rawTotalINR >= 0 ? rawTotalINR : 0;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -53,8 +56,7 @@ export function CheckoutPage() {
       setFormError('Please enter a valid email address.');
       return;
     }
-    const normalizedPhone = phone.replace(/[\s\-()]/g, '').replace(/^\+?91/, '');
-    if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
+    if (!isValidIndianMobile(phone)) {
       setFormError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }

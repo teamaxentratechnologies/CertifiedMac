@@ -4,6 +4,7 @@ import { ChevronDown, Menu, Search, ShoppingBag, X } from 'lucide-react';
 import { NAV_ITEMS } from '../../data/content';
 import { Link, useRouter } from '../../hooks/useRouter';
 import { useCart } from '../../hooks/useCart';
+import { resolveRoute } from '../../utils/routes';
 import { BrandMark } from '../ui/BrandMark';
 import { CINEMATIC_EASE } from '../ui/MotionPrimitives';
 
@@ -11,16 +12,8 @@ interface NavbarProps {
   onOpenSearch: () => void;
 }
 
-const DARK_TOP_ROUTES = new Set([
-  '/',
-  '/macbook-pro',
-  '/mac-mini',
-  '/mac-studio',
-  '/mac-pro',
-]);
-
 export function Navbar({ onOpenSearch }: NavbarProps) {
-  const { path } = useRouter();
+  const { path, isMalformed } = useRouter();
   const { totalCount, openBag } = useCart();
   const [scrolled, setScrolled] = useState(false);
   const [activeMegaId, setActiveMegaId] = useState<string | null>(null);
@@ -29,19 +22,8 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const isDarkHeroTop =
-    DARK_TOP_ROUTES.has(path) ||
-    path.startsWith('/products/macbook-pro') ||
-    path.startsWith('/products/mac-mini') ||
-    path.startsWith('/products/mac-studio') ||
-    path.startsWith('/products/mac-pro') ||
-    (!NAV_ITEMS.some((n) => n.href === path) &&
-      !path.startsWith('/products/') &&
-      !path.startsWith('/policies/') &&
-      path !== '/compare' &&
-      path !== '/checkout' &&
-      path !== '/about' &&
-      path !== '/contact');
+  const route = isMalformed ? null : resolveRoute(path);
+  const isDarkHeroTop = route ? route.darkTop : true;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 28);
@@ -124,8 +106,8 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           >
             {NAV_ITEMS.map((item) => {
               const active =
-                path === item.href ||
-                (item.href === '/store' && path.startsWith('/products/'));
+                (route !== null && route.kind !== 'not-found' && path === item.href) ||
+                (item.href === '/store' && route?.kind === 'product');
               const isExpanded = activeMegaId === item.id;
               const hasMega = Boolean(item.megaLinks);
 

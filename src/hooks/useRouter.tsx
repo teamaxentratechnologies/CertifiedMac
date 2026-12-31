@@ -1,29 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { parseHashLocation } from '../utils/routes';
 
 interface RouterContextValue {
   path: string;
   query: URLSearchParams;
+  isMalformed: boolean;
   navigate: (to: string) => void;
 }
 
 const RouterContext = createContext<RouterContextValue | null>(null);
 
-function parseHash(): { path: string; query: URLSearchParams } {
-  const raw = window.location.hash.replace(/^#/, '') || '/';
-  const [rawPath, rawSearch] = raw.split('?');
-  const path = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
-  return {
-    path: path === '/' ? '/' : path.replace(/\/+$/, ''),
-    query: new URLSearchParams(rawSearch || ''),
-  };
-}
-
 export function RouterProvider({ children }: { children: ReactNode }) {
-  const [loc, setLoc] = useState<{ path: string; query: URLSearchParams }>(() => parseHash());
+  const [loc, setLoc] = useState<{ path: string; query: URLSearchParams; isMalformed: boolean }>(() =>
+    parseHashLocation(window.location.hash)
+  );
 
   useEffect(() => {
     const onHashChange = () => {
-      setLoc(parseHash());
+      setLoc(parseHashLocation(window.location.hash));
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('hashchange', onHashChange);
@@ -41,8 +35,8 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ path: loc.path, query: loc.query, navigate }),
-    [loc.path, loc.query, navigate]
+    () => ({ path: loc.path, query: loc.query, isMalformed: loc.isMalformed, navigate }),
+    [loc.path, loc.query, loc.isMalformed, navigate]
   );
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;

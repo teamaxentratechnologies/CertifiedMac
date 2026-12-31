@@ -10,6 +10,7 @@ import { CartDrawer } from './components/cart/CartDrawer';
 import { Footer } from './components/footer/Footer';
 import { ScrollProgressBar } from './components/ui/MotionPrimitives';
 import { RouteErrorBoundary } from './components/ui/RouteErrorBoundary';
+import { NOT_FOUND_TITLE, resolveRoute } from './utils/routes';
 import { HomePage } from './pages/HomePage';
 
 // Route-level code splitting for secondary pages
@@ -24,36 +25,6 @@ const ContactPage = lazy(() => import('./pages/EditorialPages').then((m) => ({ d
 const PolicyPage = lazy(() => import('./pages/EditorialPages').then((m) => ({ default: m.PolicyPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
-const PAGE_TITLES: Record<string, string> = {
-  '/': 'CERTIFIED MAC — Experience Mac. Experience More.',
-  '/store': 'Store — CERTIFIED MAC',
-  '/mac': 'Mac Lineup — CERTIFIED MAC',
-  '/macbook-air': 'MacBook Air — CERTIFIED MAC',
-  '/macbook-pro': 'MacBook Pro — CERTIFIED MAC',
-  '/imac': 'iMac — CERTIFIED MAC',
-  '/mac-mini': 'Mac mini — CERTIFIED MAC',
-  '/mac-studio': 'Mac Studio — CERTIFIED MAC',
-  '/mac-pro': 'Mac Pro — CERTIFIED MAC',
-  '/accessories': 'Accessories — CERTIFIED MAC',
-  '/offers': 'Selected Offers — CERTIFIED MAC',
-  '/compare': 'Compare Mac — CERTIFIED MAC',
-  '/checkout': 'Shopping Bag & Checkout — CERTIFIED MAC',
-  '/support': 'Support & FAQ — CERTIFIED MAC',
-  '/about': 'About — CERTIFIED MAC',
-  '/contact': 'Contact — CERTIFIED MAC',
-};
-
-const CATEGORY_ROUTES = new Set([
-  '/mac',
-  '/macbook-air',
-  '/macbook-pro',
-  '/imac',
-  '/mac-mini',
-  '/mac-studio',
-  '/mac-pro',
-  '/accessories',
-  '/offers',
-]);
 
 function RouteFallback() {
   return (
@@ -71,49 +42,55 @@ function RouteFallback() {
 }
 
 function AppShell() {
-  const { path } = useRouter();
+  const { path, isMalformed } = useRouter();
   const { toastMessage, dismissToast } = useCart();
   const [searchOpen, setSearchOpen] = useState(false);
+
+  const route = isMalformed
+    ? { kind: 'not-found' as const, path, title: NOT_FOUND_TITLE, darkTop: true as const }
+    : resolveRoute(path);
 
   useSmoothScroll(path);
 
   useEffect(() => {
-    if (PAGE_TITLES[path]) {
-      document.title = PAGE_TITLES[path];
-    } else if (path.startsWith('/products/')) {
-      document.title = 'Configure Mac — CERTIFIED MAC';
-    } else if (path.startsWith('/policies/')) {
-      document.title = 'Policy — CERTIFIED MAC';
-    } else {
-      document.title = 'Page Not Found — CERTIFIED MAC';
-    }
-  }, [path]);
+    document.title = route.title;
+  }, [route.title]);
 
   let content: React.ReactNode;
-  if (path === '/') {
-    content = <HomePage />;
-  } else if (path === '/store') {
-    content = <StorePage />;
-  } else if (CATEGORY_ROUTES.has(path)) {
-    content = <CategoryPage categoryKey={path.slice(1)} />;
-  } else if (path.startsWith('/products/')) {
-    const slug = path.replace('/products/', '').split('/')[0];
-    content = slug ? <ProductDetailPage slug={slug} /> : <NotFoundPage />;
-  } else if (path === '/compare') {
-    content = <ComparePage />;
-  } else if (path === '/checkout') {
-    content = <CheckoutPage />;
-  } else if (path === '/support') {
-    content = <SupportPage />;
-  } else if (path === '/about') {
-    content = <AboutPage />;
-  } else if (path === '/contact') {
-    content = <ContactPage />;
-  } else if (path.startsWith('/policies/')) {
-    const key = path.replace('/policies/', '').split('/')[0];
-    content = key ? <PolicyPage policyKey={key} /> : <NotFoundPage />;
-  } else {
-    content = <NotFoundPage />;
+  switch (route.kind) {
+    case 'home':
+      content = <HomePage />;
+      break;
+    case 'store':
+      content = <StorePage />;
+      break;
+    case 'category':
+      content = <CategoryPage categoryKey={route.categoryKey} />;
+      break;
+    case 'product':
+      content = <ProductDetailPage slug={route.slug} />;
+      break;
+    case 'compare':
+      content = <ComparePage />;
+      break;
+    case 'checkout':
+      content = <CheckoutPage />;
+      break;
+    case 'support':
+      content = <SupportPage />;
+      break;
+    case 'about':
+      content = <AboutPage />;
+      break;
+    case 'contact':
+      content = <ContactPage />;
+      break;
+    case 'policy':
+      content = <PolicyPage policyKey={route.policyKey} />;
+      break;
+    case 'not-found':
+      content = <NotFoundPage />;
+      break;
   }
 
   return (

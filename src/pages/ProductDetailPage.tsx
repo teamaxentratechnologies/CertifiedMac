@@ -6,6 +6,7 @@ import { useCart } from '../hooks/useCart';
 import { formatINR, formatStorage } from '../utils/format';
 import { MediaFrame } from '../components/ui/MediaFrame';
 import { ProductCard } from '../components/products/ProductCard';
+import { NotFoundPage } from './NotFoundPage';
 
 export function ProductDetailPage({ slug }: { slug: string }) {
   const { navigate } = useRouter();
@@ -26,18 +27,10 @@ export function ProductDetailPage({ slug }: { slug: string }) {
 
   if (!product) {
     return (
-      <div className="min-h-[75vh] bg-[#F5F5F7] text-[#1D1D1F] flex flex-col items-center justify-center px-6 pt-24 pb-20 text-center">
-        <h1 className="font-display text-3xl font-semibold tracking-tight">Product not found</h1>
-        <p className="mt-2 text-[15px] text-[#6E6E73]">
-          This model could not be located in the current catalogue.
-        </p>
-        <Link
-          to="/store"
-          className="mt-6 px-5 py-2.5 bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13px] font-medium rounded-lg"
-        >
-          Return to Store
-        </Link>
-      </div>
+      <NotFoundPage
+        title="Product not found."
+        description="This model could not be located in the current catalogue. Browse the store to explore available configurations."
+      />
     );
   }
 

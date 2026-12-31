@@ -1,14 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { MEDIA_ASSETS } from '../../data/assets';
 import { Link } from '../../hooks/useRouter';
+import { getGsap } from '../../utils/gsap';
 import { MediaFrame } from '../ui/MediaFrame';
 import { CINEMATIC_EASE, LineReveal, WordReveal } from '../ui/MotionPrimitives';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const AIR_FINISHES = [
   { id: 'silver', name: 'Silver', hex: '#D8D9DB', filter: 'none', bg: '#F4F4F6' },
@@ -31,6 +28,7 @@ export function MacBookAirFilm() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current) return;
 
+    const { gsap } = getGsap();
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.air-float-stage',
@@ -196,6 +194,7 @@ export function IMacColorFilm() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current) return;
 
+    const { gsap } = getGsap();
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.imac-entrance-stage',
@@ -338,6 +337,7 @@ export function MacMiniFilm() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current) return;
 
+    const { gsap } = getGsap();
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.mini-mask-stage',
@@ -456,6 +456,7 @@ export function MacStudioFilm() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current) return;
 
+    const { gsap } = getGsap();
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.studio-plane-back',

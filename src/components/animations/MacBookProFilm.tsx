@@ -1,12 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronRight } from 'lucide-react';
 import { MEDIA_ASSETS } from '../../data/assets';
 import { Link } from '../../hooks/useRouter';
+import { smoothScrollTo } from '../../hooks/useSmoothScroll';
+import { getGsap } from '../../utils/gsap';
 import { MediaFrame } from '../ui/MediaFrame';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface ProStage {
   index: string;
@@ -15,6 +13,8 @@ interface ProStage {
   description: string;
   metric: string;
   metricLabel: string;
+  /** Target normalized scroll progress [0..1] when tab is selected on desktop */
+  seekProgress: number;
 }
 
 const PRO_STAGES: ProStage[] = [
@@ -25,6 +25,7 @@ const PRO_STAGES: ProStage[] = [
     description: 'Low-profile anodized Space Black finish engineered to resist fingerprints and hold clean studio reflections.',
     metric: '1.55 cm',
     metricLabel: '14-inch enclosure profile',
+    seekProgress: 0.04,
   },
   {
     index: '02',
@@ -33,6 +34,7 @@ const PRO_STAGES: ProStage[] = [
     description: 'Opens cleanly into a balanced mobile studio for developers, filmmakers, photographers, and designers.',
     metric: '14" & 16"',
     metricLabel: 'Pro chassis sizes',
+    seekProgress: 0.24,
   },
   {
     index: '03',
@@ -41,6 +43,7 @@ const PRO_STAGES: ProStage[] = [
     description: 'Mini-LED backlighting paired with ProMotion adaptive 120Hz refresh delivers smooth timelines and faithful contrast.',
     metric: '1600 nits',
     metricLabel: 'Peak HDR brightness',
+    seekProgress: 0.42,
   },
   {
     index: '04',
@@ -49,6 +52,7 @@ const PRO_STAGES: ProStage[] = [
     description: 'High-bandwidth unified memory sits directly alongside CPU and GPU cores for rapid compiles and multi-stream edits.',
     metric: 'Up to 48GB',
     metricLabel: 'Catalogue memory ceiling',
+    seekProgress: 0.58,
   },
   {
     index: '05',
@@ -57,6 +61,7 @@ const PRO_STAGES: ProStage[] = [
     description: 'Three Thunderbolt ports, full-size HDMI, SDXC card slot, MagSafe 3 charging, and a calm backlit keyboard deck.',
     metric: '24 hrs',
     metricLabel: 'Rated video playback',
+    seekProgress: 0.74,
   },
   {
     index: '06',
@@ -65,6 +70,7 @@ const PRO_STAGES: ProStage[] = [
     description: 'Explore configurations side-by-side or tailor memory and storage directly to your daily applications.',
     metric: 'Space Black',
     metricLabel: '& Silver finishes',
+    seekProgress: 0.96,
   },
 ];
 
@@ -72,16 +78,19 @@ const PRO_STAGES: ProStage[] = [
  * ANIMATION 2 — MACBOOK PRO 6-STAGE CINEMATIC PRODUCT STORY
  * Pinned camera choreography transitions from closed dramatic silhouette to
  * open reveal, XDR display push-in, silicon stage, ports/keyboard macro pan,
- * and final hero pullback.
+ * and final hero pullback. Stage tabs bidirectionally seek the pinned timeline.
  */
 export function MacBookProFilm() {
   const sectionRef = useRef<HTMLElement>(null);
+  const stRef = useRef<{ start: number; end: number } | null>(null);
+  const activeStageRef = useRef(0);
   const [activeStage, setActiveStage] = useState(0);
 
   useLayoutEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current) return;
 
+    const { gsap } = getGsap();
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
 
@@ -90,16 +99,30 @@ export function MacBookProFilm() {
           scrollTrigger: {
             trigger: sectionRef.current,
             start: 'top top',
-            end: '+=340%',
+            end: '+=220%',
             pin: true,
-            scrub: 0.7,
+            scrub: 0.65,
             anticipatePin: 1,
+            onRefresh: (self) => {
+              stRef.current = { start: self.start, end: self.end };
+            },
             onUpdate: (self) => {
-              const idx = Math.min(PRO_STAGES.length - 1, Math.floor(self.progress * PRO_STAGES.length));
-              setActiveStage(idx);
+              stRef.current = { start: self.start, end: self.end };
+              const idx = Math.min(
+                PRO_STAGES.length - 1,
+                Math.floor(self.progress * PRO_STAGES.length)
+              );
+              if (idx !== activeStageRef.current) {
+                activeStageRef.current = idx;
+                setActiveStage(idx);
+              }
             },
           },
         });
+
+        stRef.current = tl.scrollTrigger
+          ? { start: tl.scrollTrigger.start, end: tl.scrollTrigger.end }
+          : null;
 
         // Stage 1 -> 2: Crossfade closed silhouette into open basalt studio shot
         tl.fromTo(
@@ -117,21 +140,21 @@ export function MacBookProFilm() {
           // Stage 3: Camera pushes into Liquid Retina XDR display
           .to(
             '.pro-img-open',
-            { scale: 1.46, xPercent: 10, yPercent: 12, duration: 0.22, ease: 'power2.inOut' },
+            { scale: 1.44, xPercent: 10, yPercent: 12, duration: 0.22, ease: 'power2.inOut' },
             0.3
           )
           // Stage 4: Subtle silicon aura glow during performance beat
           .fromTo(
             '.pro-silicon-glow',
             { opacity: 0, scale: 0.7 },
-            { opacity: 0.65, scale: 1.25, duration: 0.16, ease: 'power2.out' },
+            { opacity: 0.6, scale: 1.22, duration: 0.16, ease: 'power2.out' },
             0.48
           )
           .to('.pro-silicon-glow', { opacity: 0.12, duration: 0.14 }, 0.64)
           // Stage 5: Macro camera pan down to ports & keyboard edge
           .to(
             '.pro-img-open',
-            { scale: 1.68, xPercent: 24, yPercent: -18, duration: 0.22, ease: 'power2.inOut' },
+            { scale: 1.62, xPercent: 22, yPercent: -17, duration: 0.22, ease: 'power2.inOut' },
             0.62
           )
           // Stage 6: Pull back cleanly into full product hero
@@ -142,10 +165,40 @@ export function MacBookProFilm() {
           )
           .to('.pro-film-rail', { scaleX: 1, duration: 1, ease: 'none' }, 0);
       });
+
+      mm.add('(max-width: 1023px)', () => {
+        stRef.current = null;
+      });
     }, sectionRef);
 
-    return () => ctx.revert();
+    return () => {
+      stRef.current = null;
+      ctx.revert();
+    };
   }, []);
+
+  const handleSelectStage = (idx: number) => {
+    activeStageRef.current = idx;
+    setActiveStage(idx);
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
+    if (!prefersReduced && isDesktop && stRef.current) {
+      const { start, end } = stRef.current;
+      const targetY = start + (end - start) * PRO_STAGES[idx].seekProgress;
+      smoothScrollTo(targetY);
+    }
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      handleSelectStage((idx + 1) % PRO_STAGES.length);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handleSelectStage((idx - 1 + PRO_STAGES.length) % PRO_STAGES.length);
+    }
+  };
 
   const current = PRO_STAGES[activeStage];
 
@@ -162,7 +215,11 @@ export function MacBookProFilm() {
             MacBook Pro · Chapter {current.index} of 06
           </p>
 
-          <div className="min-h-[180px] sm:min-h-[195px]">
+          <div
+            role="tabpanel"
+            aria-label={`MacBook Pro stage ${current.index}: ${current.eyebrow}`}
+            className="min-h-[180px] sm:min-h-[195px]"
+          >
             <p className="text-[13px] text-white/55 mb-2">{current.eyebrow}</p>
             <h2 className="font-display text-[clamp(2rem,3.9vw,3.35rem)] font-semibold tracking-[-0.03em] leading-[1.06] transition-opacity duration-300">
               {current.title}
@@ -179,15 +236,21 @@ export function MacBookProFilm() {
             <span className="text-[13px] text-white/55">{current.metricLabel}</span>
           </div>
 
-          {/* Interactive 6-stage stepper */}
-          <div className="mt-6 grid grid-cols-6 gap-2" role="tablist" aria-label="MacBook Pro story stages">
+          {/* Interactive 6-stage stepper synced to ScrollTrigger */}
+          <div
+            className="mt-6 grid grid-cols-6 gap-2"
+            role="tablist"
+            aria-label="MacBook Pro story stages"
+          >
             {PRO_STAGES.map((stage, i) => (
               <button
                 key={stage.index}
                 type="button"
                 role="tab"
                 aria-selected={activeStage === i}
-                onClick={() => setActiveStage(i)}
+                aria-label={`Stage ${stage.index}: ${stage.eyebrow}`}
+                onClick={() => handleSelectStage(i)}
+                onKeyDown={(e) => handleTabKeyDown(e, i)}
                 className="group text-left py-2 cursor-pointer"
               >
                 <div
@@ -197,7 +260,7 @@ export function MacBookProFilm() {
                 />
                 <span
                   className={`block mt-1.5 font-mono text-[10px] ${
-                    i === activeStage ? 'text-white' : 'text-white/40'
+                    i === activeStage ? 'text-white' : 'text-white/45'
                   }`}
                 >
                   {stage.index}
@@ -243,6 +306,7 @@ export function MacBookProFilm() {
                 alt="MacBook Pro dark silhouette rim-lit profile"
                 className="w-full h-full"
                 filter="brightness(0.84) contrast(1.14)"
+                sizes="(max-width: 1024px) 100vw, 60vw"
                 theme="dark"
                 fallbackTitle="MacBook Pro"
               />
@@ -254,6 +318,7 @@ export function MacBookProFilm() {
                 src={MEDIA_ASSETS.macbookProShowcase}
                 alt="MacBook Pro open space black chassis resting on basalt plinth"
                 className="w-full h-full"
+                sizes="(max-width: 1024px) 100vw, 60vw"
                 theme="dark"
                 fallbackTitle="MacBook Pro"
               />

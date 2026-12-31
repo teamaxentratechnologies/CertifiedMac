@@ -63,74 +63,84 @@ export function ComparePage() {
         </div>
 
         {/* Responsive Comparison Matrix */}
-        <div className="overflow-x-auto -mx-6 px-6 lg:mx-0 lg:px-0">
-          <div className="min-w-[740px]">
-            {/* Model Selectors & Images */}
-            <div className="grid grid-cols-4 gap-6 pb-8 border-b border-black/12">
-              <div className="flex items-end text-[12px] text-[#6E6E73] pb-2">
-                Specification
-              </div>
-              {([0, 1, 2] as const).map((slotIdx) => {
-                const prod = selectedProducts[slotIdx];
-                return (
-                  <div key={slotIdx} className="space-y-4">
-                    <select
-                      aria-label={`Select model ${slotIdx + 1}`}
-                      value={selectedIds[slotIdx]}
-                      onChange={(e) => updateSlot(slotIdx, e.target.value)}
-                      className="w-full px-3 py-2 text-[13px] font-medium rounded-lg border border-black/15 bg-[#F5F5F7] cursor-pointer"
-                    >
-                      {macModels.map((m) => (
-                        <option key={m.id} value={m.id}>{m.name}</option>
-                      ))}
-                    </select>
-                    <Link to={`/products/${prod.slug}`} className="block aspect-[4/3] rounded-xl overflow-hidden bg-[#141418]">
-                      <MediaFrame
-                        src={prod.cardImage}
-                        alt={prod.name}
-                        className="w-full h-full hover:scale-[1.03] transition-transform duration-500"
-                        theme={prod.surfaceTheme}
-                        fallbackTitle={prod.name}
-                      />
-                    </Link>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[14px] font-medium tabular-nums">
-                        {formatINR(prod.basePriceINR)}
-                      </span>
-                      <Link
-                        to={`/products/${prod.slug}`}
-                        className="px-3 py-1.5 text-[12px] font-medium bg-[#0071E3] hover:bg-[#0077ED] text-white rounded-full transition-colors whitespace-nowrap"
+        <p className="lg:hidden text-[12px] text-[#6E6E73] mb-3 flex items-center justify-between">
+          <span>Swipe horizontally to compare all three models</span>
+          <span aria-hidden="true" className="font-medium text-[#1D1D1F]">→</span>
+        </p>
+        <div className="relative -mx-6 lg:mx-0">
+          <div className="overflow-x-auto px-6 lg:px-0">
+            <div className="min-w-[740px]">
+              {/* Model Selectors & Images */}
+              <div className="grid grid-cols-4 gap-6 pb-8 border-b border-black/12">
+                <div className="flex items-end text-[12px] text-[#6E6E73] pb-2">
+                  Specification
+                </div>
+                {([0, 1, 2] as const).map((slotIdx) => {
+                  const prod = selectedProducts[slotIdx];
+                  return (
+                    <div key={slotIdx} className="space-y-4">
+                      <select
+                        aria-label={`Select model ${slotIdx + 1}`}
+                        value={selectedIds[slotIdx]}
+                        onChange={(e) => updateSlot(slotIdx, e.target.value)}
+                        className="w-full px-3 py-2 text-[13px] font-medium rounded-lg border border-black/15 bg-[#F5F5F7] cursor-pointer"
                       >
-                        Configure
+                        {macModels.map((m) => (
+                          <option key={m.id} value={m.id}>{m.name}</option>
+                        ))}
+                      </select>
+                      <Link to={`/products/${prod.slug}`} className="block aspect-[4/3] rounded-xl overflow-hidden bg-[#141418]">
+                        <MediaFrame
+                          src={prod.cardImage}
+                          alt={prod.name}
+                          className="w-full h-full hover:scale-[1.03] transition-transform duration-500"
+                          theme={prod.surfaceTheme}
+                          fallbackTitle={prod.name}
+                        />
                       </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Spec Rows */}
-            <div className="divide-y divide-black/10">
-              {rows.map((row) => {
-                const allSame = row.values.every((v) => v === row.values[0]);
-                return (
-                  <div
-                    key={row.label}
-                    className={`py-5 grid grid-cols-4 gap-6 transition-colors ${
-                      highlightDiffs && !allSame ? 'bg-[#0071E3]/[0.04] -mx-3 px-3 rounded-lg' : ''
-                    } ${highlightDiffs && allSame ? 'opacity-40' : ''}`}
-                  >
-                    <div className="text-[13px] font-medium text-[#6E6E73]">{row.label}</div>
-                    {row.values.map((val, i) => (
-                      <div key={i} className="text-[14px] leading-relaxed tabular-nums">
-                        {val}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[14px] font-medium tabular-nums">
+                          {formatINR(prod.basePriceINR)}
+                        </span>
+                        <Link
+                          to={`/products/${prod.slug}`}
+                          className="px-3 py-1.5 text-[12px] font-medium bg-[#0071E3] hover:bg-[#0077ED] text-white rounded-full transition-colors whitespace-nowrap"
+                        >
+                          Configure
+                        </Link>
                       </div>
-                    ))}
-                  </div>
-                );
-              })}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Spec Rows */}
+              <div className="divide-y divide-black/10">
+                {rows.map((row) => {
+                  const allSame = row.values.every((v) => v === row.values[0]);
+                  return (
+                    <div
+                      key={row.label}
+                      className={`py-5 grid grid-cols-4 gap-6 transition-colors ${
+                        highlightDiffs && !allSame ? 'bg-[#0071E3]/[0.04] -mx-3 px-3 rounded-lg' : ''
+                      } ${highlightDiffs && allSame ? 'opacity-40' : ''}`}
+                    >
+                      <div className="text-[13px] font-medium text-[#6E6E73]">{row.label}</div>
+                      {row.values.map((val, i) => (
+                        <div key={i} className="text-[14px] leading-relaxed tabular-nums">
+                          {val}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
+          <div
+            aria-hidden="true"
+            className="lg:hidden pointer-events-none absolute top-0 right-0 bottom-0 w-10 bg-gradient-to-l from-white to-transparent"
+          />
         </div>
 
         <p className="mt-10 text-[12px] text-[#6E6E73]">

@@ -53,6 +53,11 @@ export function CheckoutPage() {
       setFormError('Please enter a valid email address.');
       return;
     }
+    const normalizedPhone = phone.replace(/[\s\-()]/g, '').replace(/^\+?91/, '');
+    if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
+      setFormError('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
     if (!/^\d{6}$/.test(pincode.trim())) {
       setFormError('Please enter a valid 6-digit Indian PIN code.');
       return;

@@ -88,7 +88,13 @@ export function ProductDetailPage({ slug }: { slug: string }) {
   ];
 
   return (
-    <div className={isDark ? 'bg-[#070709] text-white min-h-screen' : 'bg-white text-[#1D1D1F] min-h-screen'}>
+    <div
+      className={
+        isDark
+          ? 'bg-[#070709] text-white min-h-screen pb-24 md:pb-0'
+          : 'bg-white text-[#1D1D1F] min-h-screen pb-24 md:pb-0'
+      }
+    >
       {/* Sticky Product Sub-Nav */}
       <div
         className={`sticky top-12 z-30 border-b backdrop-blur-xl ${
@@ -120,11 +126,11 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             <button type="button" onClick={() => scrollToSection('faq')} className="hidden sm:inline opacity-75 hover:opacity-100 cursor-pointer">
               FAQ
             </button>
-            <span className="font-mono tabular-nums font-medium">{formatINR(totalPrice)}</span>
+            <span className="hidden md:inline font-mono tabular-nums font-medium">{formatINR(totalPrice)}</span>
             <button
               type="button"
               onClick={handleAddToBag}
-              className="px-3.5 py-1.5 bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12px] font-medium rounded-full cursor-pointer transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex px-3.5 py-1.5 bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12px] font-medium rounded-full cursor-pointer transition-colors whitespace-nowrap"
             >
               Add to Bag
             </button>
@@ -401,6 +407,35 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           </div>
         </div>
       </section>
+      {/* Mobile Sticky Bottom Purchase Bar */}
+      <div
+        role="region"
+        aria-label={`Purchase ${product.name}`}
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 border-t backdrop-blur-xl px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3 ${
+          isDark
+            ? 'bg-[#0B0B0E]/95 border-white/12 text-white'
+            : 'bg-white/95 border-black/10 text-[#1D1D1F]'
+        }`}
+      >
+        <div className="min-w-0">
+          <div className="font-display text-[13px] font-semibold truncate">{product.name}</div>
+          <div
+            className={`font-mono text-[13px] font-medium tabular-nums ${
+              isDark ? 'text-white/80' : 'text-[#424245]'
+            }`}
+          >
+            {formatINR(totalPrice)}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleAddToBag}
+          className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13px] font-medium rounded-full cursor-pointer transition-colors whitespace-nowrap"
+        >
+          <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Add to Bag</span>
+        </button>
+      </div>
     </div>
   );
 }

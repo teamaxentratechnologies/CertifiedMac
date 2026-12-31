@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { CartItem } from '../types';
 
 const STORAGE_KEY = 'certified_mac_bag_v1';
+export const MAX_ITEM_QUANTITY = 10;
 
 interface CartContextValue {
   items: CartItem[];
@@ -20,12 +21,51 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
+function isValidCartItem(value: unknown): value is CartItem {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  const validStrings =
+    typeof item.key === 'string' &&
+    item.key.length > 0 &&
+    typeof item.productId === 'string' &&
+    item.productId.length > 0 &&
+    typeof item.slug === 'string' &&
+    item.slug.length > 0 &&
+    typeof item.name === 'string' &&
+    item.name.length > 0 &&
+    typeof item.image === 'string' &&
+    typeof item.finishName === 'string' &&
+    typeof item.finishHex === 'string' &&
+    typeof item.configLabel === 'string' &&
+    typeof item.chip === 'string';
+
+  const validNumbers =
+    typeof item.unitPriceINR === 'number' &&
+    Number.isFinite(item.unitPriceINR) &&
+    item.unitPriceINR >= 0 &&
+    typeof item.quantity === 'number' &&
+    Number.isInteger(item.quantity) &&
+    item.quantity >= 1 &&
+    item.quantity <= MAX_ITEM_QUANTITY &&
+    typeof item.memoryGB === 'number' &&
+    Number.isFinite(item.memoryGB) &&
+    item.memoryGB >= 0 &&
+    typeof item.storageGB === 'number' &&
+    Number.isFinite(item.storageGB) &&
+    item.storageGB >= 0;
+
+  const validTheme = item.surfaceTheme === 'dark' || item.surfaceTheme === 'light';
+
+  return validStrings && validNumbers && validTheme;
+}
+
 function loadInitialItems(): CartItem[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidCartItem);
   } catch {
     return [];
   }
@@ -51,15 +91,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [toastMessage]);
 
   const addItem = useCallback((incoming: Omit<CartItem, 'key' | 'quantity'>) => {
+    if (!Number.isFinite(incoming.unitPriceINR) || incoming.unitPriceINR < 0) return;
+
     const key = `${incoming.productId}::${incoming.finishName}::${incoming.configLabel}`;
+    let hitCap = false;
+
     setItems((prev) => {
       const existing = prev.find((i) => i.key === key);
       if (existing) {
-        return prev.map((i) => (i.key === key ? { ...i, quantity: i.quantity + 1 } : i));
+        if (existing.quantity >= MAX_ITEM_QUANTITY) {
+          hitCap = true;
+          return prev;
+        }
+        return prev.map((i) =>
+          i.key === key ? { ...i, quantity: Math.min(i.quantity + 1, MAX_ITEM_QUANTITY) } : i
+        );
       }
       return [...prev, { ...incoming, key, quantity: 1 }];
     });
-    setToastMessage(`Added ${incoming.name} to your bag`);
+
+    setToastMessage(
+      hitCap
+        ? `Maximum quantity (${MAX_ITEM_QUANTITY}) reached for ${incoming.name}`
+        : `Added ${incoming.name} to your bag`
+    );
   }, []);
 
   const removeItem = useCallback((key: string) => {
@@ -67,11 +122,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateQuantity = useCallback((key: string, quantity: number) => {
-    if (quantity <= 0) {
+    if (!Number.isFinite(quantity)) return;
+    const normalized = Math.trunc(quantity);
+    if (normalized <= 0) {
       setItems((prev) => prev.filter((i) => i.key !== key));
       return;
     }
-    setItems((prev) => prev.map((i) => (i.key === key ? { ...i, quantity: Math.min(quantity, 10) } : i)));
+    setItems((prev) =>
+      prev.map((i) => (i.key === key ? { ...i, quantity: Math.min(normalized, MAX_ITEM_QUANTITY) } : i))
+    );
   }, []);
 
   const clearBag = useCallback(() => setItems([]), []);
@@ -80,7 +139,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const dismissToast = useCallback(() => setToastMessage(null), []);
 
   const totalCount = useMemo(() => items.reduce((acc, i) => acc + i.quantity, 0), [items]);
-  const subtotalINR = useMemo(() => items.reduce((acc, i) => acc + i.unitPriceINR * i.quantity, 0), [items]);
+  const subtotalINR = useMemo(
+    () => items.reduce((acc, i) => acc + i.unitPriceINR * i.quantity, 0),
+    [items]
+  );
 
   const value = useMemo(
     () => ({
@@ -97,7 +159,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
       clearBag,
       dismissToast,
     }),
-    [items, totalCount, subtotalINR, isOpen, toastMessage, openBag, closeBag, addItem, removeItem, updateQuantity, clearBag, dismissToast]
+    [
+      items,
+      totalCount,
+      subtotalINR,
+      isOpen,
+      toastMessage,
+      openBag,
+      closeBag,
+      addItem,
+      removeItem,
+      updateQuantity,
+      clearBag,
+      dismissToast,
+    ]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

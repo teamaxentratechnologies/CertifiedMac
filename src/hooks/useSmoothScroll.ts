@@ -1,9 +1,6 @@
 import { useEffect, useRef } from 'react';
 import Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import { getGsap } from '../utils/gsap';
 
 let activeLenis: Lenis | null = null;
 
@@ -39,6 +36,7 @@ export function useSmoothScroll(routeKey: string) {
       syncTouch: false,
     });
 
+    const { gsap, ScrollTrigger } = getGsap();
     lenisRef.current = lenis;
     activeLenis = lenis;
     lenis.on('scroll', ScrollTrigger.update);
@@ -65,7 +63,7 @@ export function useSmoothScroll(routeKey: string) {
     }
 
     const timer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
+      getGsap().ScrollTrigger.refresh();
     }, 180);
     return () => window.clearTimeout(timer);
   }, [routeKey]);

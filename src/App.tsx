@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { RouterProvider, useRouter } from './hooks/useRouter';
@@ -9,14 +9,20 @@ import { SearchOverlay } from './components/navigation/SearchOverlay';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { Footer } from './components/footer/Footer';
 import { ScrollProgressBar } from './components/ui/MotionPrimitives';
+import { RouteErrorBoundary } from './components/ui/RouteErrorBoundary';
 import { HomePage } from './pages/HomePage';
-import { StorePage } from './pages/StorePage';
-import { CategoryPage } from './pages/CategoryPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { ComparePage } from './pages/ComparePage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { SupportPage } from './pages/SupportPage';
-import { AboutPage, ContactPage, PolicyPage } from './pages/EditorialPages';
+
+// Route-level code splitting for secondary pages
+const StorePage = lazy(() => import('./pages/StorePage').then((m) => ({ default: m.StorePage })));
+const CategoryPage = lazy(() => import('./pages/CategoryPage').then((m) => ({ default: m.CategoryPage })));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })));
+const ComparePage = lazy(() => import('./pages/ComparePage').then((m) => ({ default: m.ComparePage })));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
+const SupportPage = lazy(() => import('./pages/SupportPage').then((m) => ({ default: m.SupportPage })));
+const AboutPage = lazy(() => import('./pages/EditorialPages').then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import('./pages/EditorialPages').then((m) => ({ default: m.ContactPage })));
+const PolicyPage = lazy(() => import('./pages/EditorialPages').then((m) => ({ default: m.PolicyPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'CERTIFIED MAC — Experience Mac. Experience More.',
@@ -37,6 +43,33 @@ const PAGE_TITLES: Record<string, string> = {
   '/contact': 'Contact — CERTIFIED MAC',
 };
 
+const CATEGORY_ROUTES = new Set([
+  '/mac',
+  '/macbook-air',
+  '/macbook-pro',
+  '/imac',
+  '/mac-mini',
+  '/mac-studio',
+  '/mac-pro',
+  '/accessories',
+  '/offers',
+]);
+
+function RouteFallback() {
+  return (
+    <div
+      className="min-h-[75vh] bg-[#070709] flex items-center justify-center pt-16"
+      role="status"
+      aria-label="Loading page"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <div className="w-7 h-7 rounded-full border-2 border-white/15 border-t-[#0071E3] animate-spin" />
+        <span className="text-[12px] tracking-[0.12em] uppercase text-white/45">Loading</span>
+      </div>
+    </div>
+  );
+}
+
 function AppShell() {
   const { path } = useRouter();
   const { toastMessage, dismissToast } = useCart();
@@ -45,8 +78,15 @@ function AppShell() {
   useSmoothScroll(path);
 
   useEffect(() => {
-    const title = PAGE_TITLES[path] || 'CERTIFIED MAC — Experience Mac. Experience More.';
-    document.title = title;
+    if (PAGE_TITLES[path]) {
+      document.title = PAGE_TITLES[path];
+    } else if (path.startsWith('/products/')) {
+      document.title = 'Configure Mac — CERTIFIED MAC';
+    } else if (path.startsWith('/policies/')) {
+      document.title = 'Policy — CERTIFIED MAC';
+    } else {
+      document.title = 'Page Not Found — CERTIFIED MAC';
+    }
   }, [path]);
 
   let content: React.ReactNode;
@@ -54,21 +94,11 @@ function AppShell() {
     content = <HomePage />;
   } else if (path === '/store') {
     content = <StorePage />;
-  } else if (
-    path === '/mac' ||
-    path === '/macbook-air' ||
-    path === '/macbook-pro' ||
-    path === '/imac' ||
-    path === '/mac-mini' ||
-    path === '/mac-studio' ||
-    path === '/mac-pro' ||
-    path === '/accessories' ||
-    path === '/offers'
-  ) {
+  } else if (CATEGORY_ROUTES.has(path)) {
     content = <CategoryPage categoryKey={path.slice(1)} />;
   } else if (path.startsWith('/products/')) {
     const slug = path.replace('/products/', '').split('/')[0];
-    content = <ProductDetailPage slug={slug} />;
+    content = slug ? <ProductDetailPage slug={slug} /> : <NotFoundPage />;
   } else if (path === '/compare') {
     content = <ComparePage />;
   } else if (path === '/checkout') {
@@ -81,16 +111,20 @@ function AppShell() {
     content = <ContactPage />;
   } else if (path.startsWith('/policies/')) {
     const key = path.replace('/policies/', '').split('/')[0];
-    content = <PolicyPage policyKey={key} />;
+    content = key ? <PolicyPage policyKey={key} /> : <NotFoundPage />;
   } else {
-    content = <HomePage />;
+    content = <NotFoundPage />;
   }
 
   return (
     <div className="min-h-screen flex flex-col">
       <ScrollProgressBar />
       <Navbar onOpenSearch={() => setSearchOpen(true)} />
-      <main className="flex-1">{content}</main>
+      <main className="flex-1">
+        <RouteErrorBoundary resetKey={path}>
+          <Suspense fallback={<RouteFallback />}>{content}</Suspense>
+        </RouteErrorBoundary>
+      </main>
       <Footer />
 
       <SearchOverlay isOpen={searchOpen} onClose={() => setSearchOpen(false)} />

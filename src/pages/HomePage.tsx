@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { MEDIA_ASSETS } from '../data/assets';
 import { PRODUCTS } from '../data/products';
 import { CUSTOMER_EXPERIENCE_ITEMS, ECOSYSTEM_ITEMS, WHY_CERTIFIED_MAC } from '../data/content';
 import { Link, useRouter } from '../hooks/useRouter';
+import { getGsap } from '../utils/gsap';
 import { MediaFrame } from '../components/ui/MediaFrame';
 import { EcosystemArt } from '../components/ui/EcosystemArt';
 import { MagneticButton } from '../components/ui/MagneticButton';
@@ -16,8 +15,6 @@ import { MacBookProFilm } from '../components/animations/MacBookProFilm';
 import { IMacColorFilm, MacBookAirFilm, MacMiniFilm, MacStudioFilm } from '../components/animations/MacFamilyFilms';
 import { ChapterProgressNav, HorizontalLineupGallery } from '../components/animations/HorizontalLineupGallery';
 
-gsap.registerPlugin(ScrollTrigger);
-
 export function HomePage() {
   const { navigate } = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -26,6 +23,8 @@ export function HomePage() {
   useLayoutEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !rootRef.current) return;
+
+    const { gsap } = getGsap();
 
     const ctx = gsap.context(() => {
       // Subtle ambient zoom on closing cinematic CTA

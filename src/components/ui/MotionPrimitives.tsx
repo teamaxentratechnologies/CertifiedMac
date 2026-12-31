@@ -64,17 +64,3 @@ export function WordReveal({ text, className = '', delay = 0 }: WordRevealProps)
     </span>
   );
 }
-
-export function ClipReveal({ children, className = '', delay = 0 }: RevealProps) {
-  return (
-    <motion.div
-      initial={{ clipPath: 'inset(8% 0% 8% 0%)', opacity: 0.4, scale: 1.03 }}
-      whileInView={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: 1, scale: 1 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.9, delay, ease: CINEMATIC_EASE }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { ChevronDown, Menu, Search, ShoppingBag, X } from 'lucide-react';
 import { NAV_ITEMS } from '../../data/content';
 import { Link, useRouter } from '../../hooks/useRouter';
 import { useCart } from '../../hooks/useCart';
@@ -11,7 +11,13 @@ interface NavbarProps {
   onOpenSearch: () => void;
 }
 
-const DARK_TOP_ROUTES = new Set(['/', '/macbook-pro', '/mac-mini', '/mac-studio', '/mac-pro']);
+const DARK_TOP_ROUTES = new Set([
+  '/',
+  '/macbook-pro',
+  '/mac-mini',
+  '/mac-studio',
+  '/mac-pro',
+]);
 
 export function Navbar({ onOpenSearch }: NavbarProps) {
   const { path } = useRouter();
@@ -20,8 +26,22 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
   const [activeMegaId, setActiveMegaId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isDarkHeroTop = DARK_TOP_ROUTES.has(path) || path.startsWith('/products/macbook-pro') || path.startsWith('/products/mac-mini') || path.startsWith('/products/mac-studio') || path.startsWith('/products/mac-pro');
-  const useLightText = isDarkHeroTop;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const isDarkHeroTop =
+    DARK_TOP_ROUTES.has(path) ||
+    path.startsWith('/products/macbook-pro') ||
+    path.startsWith('/products/mac-mini') ||
+    path.startsWith('/products/mac-studio') ||
+    path.startsWith('/products/mac-pro') ||
+    (!NAV_ITEMS.some((n) => n.href === path) &&
+      !path.startsWith('/products/') &&
+      !path.startsWith('/policies/') &&
+      path !== '/compare' &&
+      path !== '/checkout' &&
+      path !== '/about' &&
+      path !== '/contact');
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 28);
@@ -38,78 +58,123 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (activeMegaId) {
+          const trigger = triggerRefs.current[activeMegaId];
+          setActiveMegaId(null);
+          trigger?.focus();
+        }
+        if (mobileOpen) {
+          setMobileOpen(false);
+        }
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        activeMegaId &&
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setActiveMegaId(null);
-        setMobileOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [activeMegaId, mobileOpen]);
 
   const activeMega = NAV_ITEMS.find((item) => item.id === activeMegaId && item.megaLinks);
-
-  const surfaceIsDark = activeMega
-    ? isDarkHeroTop
-    : scrolled
-      ? isDarkHeroTop
-      : isDarkHeroTop;
+  const surfaceIsDark = isDarkHeroTop;
 
   const headerBgClass = mobileOpen
     ? 'bg-[#070709] text-white'
     : activeMega
       ? surfaceIsDark
-        ? 'bg-[#0B0B0E]/95 backdrop-blur-2xl text-white border-b border-white/10'
-        : 'bg-white/95 backdrop-blur-2xl text-[#1D1D1F] border-b border-black/8'
+        ? 'bg-[#0B0B0E]/96 backdrop-blur-2xl text-white border-b border-white/10'
+        : 'bg-white/96 backdrop-blur-2xl text-[#1D1D1F] border-b border-black/8'
       : scrolled
         ? surfaceIsDark
-          ? 'bg-[#070709]/78 backdrop-blur-xl text-white border-b border-white/10'
-          : 'bg-white/80 backdrop-blur-xl text-[#1D1D1F] border-b border-black/8'
-        : isDarkHeroTop
+          ? 'bg-[#070709]/80 backdrop-blur-xl text-white border-b border-white/10'
+          : 'bg-white/82 backdrop-blur-xl text-[#1D1D1F] border-b border-black/8'
+        : surfaceIsDark
           ? 'bg-transparent text-white border-b border-transparent'
           : 'bg-[#F5F5F7]/75 backdrop-blur-md text-[#1D1D1F] border-b border-black/5';
 
+  const handleToggleMega = (id: string) => {
+    setActiveMegaId((prev) => (prev === id ? null : id));
+  };
+
   return (
     <div
+      ref={containerRef}
       className="fixed top-0 left-0 right-0 z-50"
       onMouseLeave={() => setActiveMegaId(null)}
     >
       <header className={`transition-colors duration-300 ${headerBgClass}`}>
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-5 xl:px-8 h-12 flex items-center justify-between gap-3 xl:gap-4">
           <Link to="/" aria-label="CERTIFIED MAC Home" className="shrink-0">
-            <BrandMark tone={mobileOpen || surfaceIsDark || useLightText ? 'light' : 'dark'} />
+            <BrandMark tone={mobileOpen || surfaceIsDark ? 'light' : 'dark'} />
           </Link>
 
           <nav
             aria-label="Global navigation"
-            className="hidden lg:flex items-center gap-6"
+            className="hidden lg:flex items-center gap-3.5 xl:gap-6"
           >
             {NAV_ITEMS.map((item) => {
-              const active = path === item.href || (item.href === '/store' && path.startsWith('/products/'));
+              const active =
+                path === item.href ||
+                (item.href === '/store' && path.startsWith('/products/'));
+              const isExpanded = activeMegaId === item.id;
+              const hasMega = Boolean(item.megaLinks);
+
               return (
                 <div
                   key={item.id}
-                  onMouseEnter={() => setActiveMegaId(item.megaLinks ? item.id : null)}
-                  className="relative py-3"
+                  onMouseEnter={() => setActiveMegaId(hasMega ? item.id : null)}
+                  className="relative py-3 inline-flex items-center gap-0.5"
                 >
                   <Link
                     to={item.href}
-                    className={`relative text-[12px] tracking-[0.01em] whitespace-nowrap shrink-0 transition-opacity duration-200 ${
-                      active ? 'opacity-100 font-medium' : 'opacity-78 hover:opacity-100'
+                    className={`relative text-[11.5px] xl:text-[12px] tracking-[0.01em] whitespace-nowrap shrink-0 transition-opacity duration-200 ${
+                      active ? 'opacity-100 font-medium' : 'opacity-80 hover:opacity-100'
                     }`}
                   >
                     {item.label}
                     <span
                       className={`absolute left-0 right-0 -bottom-1 h-[1px] transition-transform duration-200 origin-left ${
                         surfaceIsDark || mobileOpen ? 'bg-white' : 'bg-[#1D1D1F]'
-                      } ${active || activeMegaId === item.id ? 'scale-x-100' : 'scale-x-0'}`}
+                      } ${active || isExpanded ? 'scale-x-100' : 'scale-x-0'}`}
                     />
                   </Link>
+
+                  {hasMega && (
+                    <button
+                      ref={(el) => {
+                        triggerRefs.current[item.id] = el;
+                      }}
+                      type="button"
+                      onClick={() => handleToggleMega(item.id)}
+                      aria-expanded={isExpanded}
+                      aria-controls={`mega-panel-${item.id}`}
+                      aria-label={`Toggle ${item.label} submenu`}
+                      className="p-0.5 rounded opacity-65 hover:opacity-100 transition-opacity cursor-pointer"
+                    >
+                      <ChevronDown
+                        className={`w-3 h-3 transition-transform duration-200 ${
+                          isExpanded ? 'rotate-180' : ''
+                        }`}
+                        strokeWidth={1.8}
+                      />
+                    </button>
+                  )}
                 </div>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={onOpenSearch}
@@ -150,10 +215,13 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
         </div>
       </header>
 
-      {/* Desktop Mega Menu Dropdown */}
+      {/* Desktop Disclosure Mega Menu Panel */}
       <AnimatePresence>
         {activeMega && activeMega.megaLinks && (
           <motion.div
+            id={`mega-panel-${activeMega.id}`}
+            role="region"
+            aria-label={`${activeMega.label} submenu`}
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
@@ -166,7 +234,11 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           >
             <div className="max-w-[1280px] mx-auto px-8 py-10 grid grid-cols-12 gap-8">
               <div className="col-span-8">
-                <p className={`text-[11px] tracking-[0.06em] mb-4 ${surfaceIsDark ? 'text-white/50' : 'text-[#6E6E73]'}`}>
+                <p
+                  className={`text-[11px] tracking-[0.06em] mb-4 ${
+                    surfaceIsDark ? 'text-white/50' : 'text-[#6E6E73]'
+                  }`}
+                >
                   {activeMega.megaTitle}
                 </p>
                 <div className="grid grid-cols-2 gap-x-10 gap-y-4">
@@ -181,7 +253,11 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                         {sub.label}
                       </span>
                       {sub.description && (
-                        <span className={`block text-[13px] mt-0.5 ${surfaceIsDark ? 'text-white/60' : 'text-[#6E6E73]'}`}>
+                        <span
+                          className={`block text-[13px] mt-0.5 ${
+                            surfaceIsDark ? 'text-white/60' : 'text-[#6E6E73]'
+                          }`}
+                        >
                           {sub.description}
                         </span>
                       )}
@@ -190,8 +266,16 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 </div>
               </div>
               {activeMega.megaSecondaryLinks && (
-                <div className={`col-span-4 border-l pl-8 ${surfaceIsDark ? 'border-white/10' : 'border-black/8'}`}>
-                  <p className={`text-[11px] tracking-[0.06em] mb-4 ${surfaceIsDark ? 'text-white/50' : 'text-[#6E6E73]'}`}>
+                <div
+                  className={`col-span-4 border-l pl-8 ${
+                    surfaceIsDark ? 'border-white/10' : 'border-black/8'
+                  }`}
+                >
+                  <p
+                    className={`text-[11px] tracking-[0.06em] mb-4 ${
+                      surfaceIsDark ? 'text-white/50' : 'text-[#6E6E73]'
+                    }`}
+                  >
                     {activeMega.megaSecondaryTitle}
                   </p>
                   <ul className="space-y-2.5">

@@ -4,6 +4,7 @@ import { BUSINESS_PLACEHOLDERS, POLICY_CONTENT, WHY_CERTIFIED_MAC } from '../dat
 import { Link } from '../hooks/useRouter';
 import { MEDIA_ASSETS } from '../data/assets';
 import { MediaFrame } from '../components/ui/MediaFrame';
+import { NotFoundPage } from './NotFoundPage';
 
 export function AboutPage() {
   return (
@@ -201,7 +202,15 @@ export function ContactPage() {
 }
 
 export function PolicyPage({ policyKey }: { policyKey: string }) {
-  const policy = POLICY_CONTENT[policyKey] || POLICY_CONTENT.privacy;
+  const policy = POLICY_CONTENT[policyKey];
+  if (!policy) {
+    return (
+      <NotFoundPage
+        title="Policy document not found."
+        description="The requested policy page is unavailable. View our Privacy, Terms, Refund, or Shipping policies below or return to the store."
+      />
+    );
+  }
   return (
     <div className="bg-white text-[#1D1D1F] min-h-screen pt-28 pb-24">
       <div className="max-w-[780px] mx-auto px-6 lg:px-8">

@@ -1,14 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { PRODUCTS } from '../../data/products';
 import { formatINR } from '../../utils/format';
 import { Link } from '../../hooks/useRouter';
 import { smoothScrollTo } from '../../hooks/useSmoothScroll';
+import { getGsap } from '../../utils/gsap';
 import { MediaFrame } from '../ui/MediaFrame';
-
-gsap.registerPlugin(ScrollTrigger);
 
 /**
  * HORIZONTAL SCROLLING PRODUCT GALLERY
@@ -24,11 +21,12 @@ export function HorizontalLineupGallery() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current || !trackRef.current) return;
 
+    const { gsap } = getGsap();
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
       mm.add('(min-width: 1024px)', () => {
         const track = trackRef.current!;
-        const getScrollAmount = () => Math.max(0, track.scrollWidth - window.innerWidth + 120);
+        const getScrollAmount = () => Math.max(0, track.scrollWidth - window.innerWidth + 96);
 
         const tween = gsap.to(track, {
           x: () => -getScrollAmount(),
@@ -36,10 +34,11 @@ export function HorizontalLineupGallery() {
           scrollTrigger: {
             trigger: sectionRef.current,
             start: 'top top',
-            end: () => `+=${getScrollAmount()}`,
+            end: () => `+=${Math.round(getScrollAmount() * 0.9)}`,
             pin: true,
-            scrub: 0.75,
+            scrub: 0.7,
             invalidateOnRefresh: true,
+            anticipatePin: 1,
           },
         });
 
@@ -49,7 +48,7 @@ export function HorizontalLineupGallery() {
           scrollTrigger: {
             trigger: sectionRef.current,
             start: 'top top',
-            end: () => `+=${getScrollAmount()}`,
+            end: () => `+=${Math.round(getScrollAmount() * 0.9)}`,
             scrub: true,
             invalidateOnRefresh: true,
           },
@@ -59,9 +58,9 @@ export function HorizontalLineupGallery() {
         gsap.utils.toArray<HTMLElement>('.horiz-card-img').forEach((img) => {
           gsap.fromTo(
             img,
-            { xPercent: -6 },
+            { xPercent: -5 },
             {
-              xPercent: 6,
+              xPercent: 5,
               ease: 'none',
               scrollTrigger: {
                 trigger: img,
@@ -116,12 +115,13 @@ export function HorizontalLineupGallery() {
               className="group snap-start shrink-0 w-[300px] sm:w-[340px] lg:w-[390px] bg-[#111114] border border-white/10 hover:border-white/25 rounded-2xl overflow-hidden flex flex-col transition-colors duration-300"
             >
               <div className="aspect-[16/11] overflow-hidden bg-[#0A0A0D]">
-                <div className="horiz-card-img w-[114%] h-full -ml-[7%] will-change-transform">
+                <div className="horiz-card-img w-[112%] h-full -ml-[6%] will-change-transform">
                   <MediaFrame
                     src={product.cardImage}
                     alt={product.name}
                     className="w-full h-full"
                     imgClassName="group-hover:scale-[1.04]"
+                    sizes="(max-width: 640px) 300px, (max-width: 1024px) 340px, 420px"
                     theme={product.surfaceTheme}
                     fallbackTitle={product.name}
                   />
@@ -163,18 +163,18 @@ export function HorizontalLineupGallery() {
   );
 }
 
-const CHAPTERS = [
-  { id: '#chapter-intro', label: 'Intro' },
-  { id: '#chapter-pro', label: 'Pro' },
-  { id: '#chapter-air', label: 'Air' },
-  { id: '#chapter-imac', label: 'iMac' },
-  { id: '#chapter-mini', label: 'Mini' },
-  { id: '#chapter-studio', label: 'Studio' },
-  { id: '#chapter-gallery', label: 'Reel' },
+const CHAPTERS: { id: string; label: string; theme: 'dark' | 'light' }[] = [
+  { id: '#chapter-intro', label: 'Intro', theme: 'dark' },
+  { id: '#chapter-pro', label: 'Pro', theme: 'dark' },
+  { id: '#chapter-air', label: 'Air', theme: 'light' },
+  { id: '#chapter-imac', label: 'iMac', theme: 'light' },
+  { id: '#chapter-mini', label: 'Mini', theme: 'dark' },
+  { id: '#chapter-studio', label: 'Studio', theme: 'dark' },
+  { id: '#chapter-gallery', label: 'Reel', theme: 'dark' },
 ];
 
 /**
- * Subtle right-edge chapter jump ticks for desktop cinematic storytelling.
+ * Right-edge chapter jump ticks with automatic dark/light contrast adaptation.
  */
 export function ChapterProgressNav() {
   const [activeId, setActiveId] = useState('#chapter-intro');
@@ -198,6 +198,9 @@ export function ChapterProgressNav() {
     return () => observers.forEach((o) => o.disconnect());
   }, []);
 
+  const activeTheme = CHAPTERS.find((c) => c.id === activeId)?.theme ?? 'dark';
+  const isLightSurface = activeTheme === 'light';
+
   return (
     <nav
       aria-label="Homepage chapters"
@@ -211,18 +214,31 @@ export function ChapterProgressNav() {
             type="button"
             onClick={() => smoothScrollTo(c.id)}
             aria-label={`Jump to ${c.label} chapter`}
-            className="group flex items-center gap-2 cursor-pointer"
+            aria-current={active ? 'location' : undefined}
+            className="group flex items-center gap-2 cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3]"
           >
             <span
-              className={`text-[10px] tracking-[0.08em] uppercase transition-opacity duration-200 px-1.5 py-0.5 rounded bg-black/50 backdrop-blur-sm text-white ${
-                active ? 'opacity-90' : 'opacity-0 group-hover:opacity-75'
+              className={`text-[10px] tracking-[0.08em] uppercase transition-all duration-200 px-2 py-0.5 rounded backdrop-blur-md ${
+                isLightSurface
+                  ? 'bg-white/80 text-[#1D1D1F] border border-black/10'
+                  : 'bg-black/60 text-white border border-white/10'
+              } ${
+                active
+                  ? 'opacity-100'
+                  : 'opacity-0 group-hover:opacity-90 group-focus-visible:opacity-100'
               }`}
             >
               {c.label}
             </span>
             <span
               className={`block h-[2px] rounded-full transition-all duration-300 ${
-                active ? 'w-6 bg-[#0071E3]' : 'w-2.5 bg-white/40 group-hover:bg-white/80'
+                active
+                  ? isLightSurface
+                    ? 'w-6 bg-[#0071E3]'
+                    : 'w-6 bg-[#2997FF]'
+                  : isLightSurface
+                    ? 'w-3 bg-[#1D1D1F]/35 group-hover:bg-[#1D1D1F]/75'
+                    : 'w-3 bg-white/40 group-hover:bg-white/85'
               }`}
             />
           </button>

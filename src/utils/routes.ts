@@ -62,8 +62,9 @@ const NOT_FOUND_RESULT = (path: string): ResolvedRoute => ({
 });
 
 /**
- * Safely decodes each path segment of a hash route.
+ * Safely decodes each path segment of a hash route exactly ONCE.
  * Returns null if the path contains malformed percent-encoding,
+ * remaining encoded/literal percent signs (double/nested encoding),
  * empty interior segments (double slashes), or encoded path separators.
  */
 export function parseRouteSegments(rawPath: string): string[] | null {
@@ -98,6 +99,7 @@ export function parseRouteSegments(rawPath: string): string[] | null {
 
     if (
       !value ||
+      value.includes('%') ||
       value.includes('/') ||
       value.includes('\\') ||
       value.includes('\0')
@@ -112,14 +114,14 @@ export function parseRouteSegments(rawPath: string): string[] | null {
 }
 
 /**
- * Strict route resolver preserving all 30 valid routes while rejecting
- * unknown products, unknown policies, prototype keys, trailing segments,
- * double slashes, and malformed URL encoding.
+ * Resolves already-decoded route segments WITHOUT performing any further URL decoding.
  */
-export function resolveRoute(rawPath: string): ResolvedRoute {
-  const segments = parseRouteSegments(rawPath);
+export function resolveDecodedSegments(
+  segments: string[] | null,
+  fallbackPath: string
+): ResolvedRoute {
   if (segments === null) {
-    return NOT_FOUND_RESULT(rawPath || '/');
+    return NOT_FOUND_RESULT(fallbackPath || '/');
   }
 
   if (segments.length === 0) {
@@ -192,10 +194,22 @@ export function resolveRoute(rawPath: string): ResolvedRoute {
 }
 
 /**
- * Safely parses window.location.hash into path + query without throwing
- * on malformed percent-encoding or secondary query delimiters.
+ * Strict single-decode route resolver preserving all 30 valid routes while rejecting
+ * unknown products, unknown policies, prototype keys, trailing segments,
+ * double slashes, malformed URL encoding, and double/nested percent-encoding.
  */
-export function parseHashLocation(hash: string): {
+export function resolveRoute(rawPath: string): ResolvedRoute {
+  const segments = parseRouteSegments(rawPath);
+  return resolveDecodedSegments(segments, rawPath || '/');
+}
+
+/**
+ * Authoritative single-decode hash parser and route resolver.
+ * Decodes each path segment at most once and returns the canonical ResolvedRoute
+ * so consumers never re-decode or re-resolve the parsed path.
+ */
+export function resolveHashLocation(hash: string): {
+  route: ResolvedRoute;
   path: string;
   query: URLSearchParams;
   isMalformed: boolean;
@@ -207,16 +221,38 @@ export function parseHashLocation(hash: string): {
   const rawSearch = qIdx === -1 ? '' : raw.slice(qIdx + 1);
 
   const safeRawPath = rawPath || '/';
+  const displayFallback = safeRawPath.startsWith('/') ? safeRawPath : `/${safeRawPath}`;
   const segments = parseRouteSegments(safeRawPath);
   const query = new URLSearchParams(rawSearch);
 
   if (segments === null) {
-    return { path: safeRawPath.startsWith('/') ? safeRawPath : `/${safeRawPath}`, query, isMalformed: true };
+    return {
+      route: NOT_FOUND_RESULT(displayFallback),
+      path: displayFallback,
+      query,
+      isMalformed: true,
+    };
   }
 
+  const route = resolveDecodedSegments(segments, displayFallback);
   return {
-    path: segments.length === 0 ? '/' : `/${segments.join('/')}`,
+    route,
+    path: route.path,
     query,
     isMalformed: false,
   };
 }
+
+/**
+ * Safely parses window.location.hash into path + query without throwing
+ * on malformed percent-encoding or secondary query delimiters.
+ */
+export function parseHashLocation(hash: string): {
+  path: string;
+  query: URLSearchParams;
+  isMalformed: boolean;
+} {
+  const { path, query, isMalformed } = resolveHashLocation(hash);
+  return { path, query, isMalformed };
+}
+

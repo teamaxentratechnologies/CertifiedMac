@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { parseHashLocation } from '../utils/routes';
+import { resolveHashLocation, type ResolvedRoute } from '../utils/routes';
 
 interface RouterContextValue {
+  route: ResolvedRoute;
   path: string;
   query: URLSearchParams;
   isMalformed: boolean;
@@ -11,13 +12,16 @@ interface RouterContextValue {
 const RouterContext = createContext<RouterContextValue | null>(null);
 
 export function RouterProvider({ children }: { children: ReactNode }) {
-  const [loc, setLoc] = useState<{ path: string; query: URLSearchParams; isMalformed: boolean }>(() =>
-    parseHashLocation(window.location.hash)
-  );
+  const [loc, setLoc] = useState<{
+    route: ResolvedRoute;
+    path: string;
+    query: URLSearchParams;
+    isMalformed: boolean;
+  }>(() => resolveHashLocation(window.location.hash));
 
   useEffect(() => {
     const onHashChange = () => {
-      setLoc(parseHashLocation(window.location.hash));
+      setLoc(resolveHashLocation(window.location.hash));
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('hashchange', onHashChange);
@@ -35,8 +39,14 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ path: loc.path, query: loc.query, isMalformed: loc.isMalformed, navigate }),
-    [loc.path, loc.query, loc.isMalformed, navigate]
+    () => ({
+      route: loc.route,
+      path: loc.path,
+      query: loc.query,
+      isMalformed: loc.isMalformed,
+      navigate,
+    }),
+    [loc.route, loc.path, loc.query, loc.isMalformed, navigate]
   );
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;

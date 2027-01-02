@@ -64,6 +64,9 @@ export function Footer() {
           <p>{BUSINESS_PLACEHOLDERS.pricingDisclaimer}</p>
           <p>{BUSINESS_PLACEHOLDERS.affiliationDisclaimer}</p>
           <p>{BUSINESS_PLACEHOLDERS.socialNote}</p>
+          <p>
+            Mac mini (M4, 2024) photo by Seasider53 via Wikimedia Commons (CC BY 4.0), cropped, resized, and converted to WebP.
+          </p>
           <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-white/50">
             <p>© {new Date().getFullYear()} CERTIFIED MAC. All rights reserved.</p>
             <p>India · Prices displayed in INR (Placeholder Catalogue)</p>

@@ -10,6 +10,7 @@ export const MEDIA_ASSETS = {
   macbookAirLight: '/src/assets/images/macbook_air_light_1798705414740.jpg',
   imacStudioDisplay: '/src/assets/images/imac_studio_display_1798705417115.jpg',
   macMiniDark: '/src/assets/images/mac_mini_dark_1798705417193.jpg',
+  macMiniM4: '/src/assets/images/mac_mini_m4_authentic.jpg',
   macStudioPro: '/src/assets/images/mac_studio_pro_1798705418072.jpg',
 } as const;
 

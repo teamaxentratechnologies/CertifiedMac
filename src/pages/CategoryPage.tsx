@@ -74,7 +74,7 @@ const CATEGORY_META: Record<string, CategoryConfig> = {
     eyebrow: 'Mac mini',
     title: 'Small Design. Big Possibilities.',
     subtitle: 'A compact 12.7 cm square desktop ready to power creative studios, dev setups, and home offices.',
-    image: MEDIA_ASSETS.macMiniDark,
+    image: MEDIA_ASSETS.macMiniM4,
     theme: 'dark',
     highlights: [
       { title: 'Compact Form', detail: 'Tucks cleanly beside or under any monitor.' },

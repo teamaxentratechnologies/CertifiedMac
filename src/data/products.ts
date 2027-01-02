@@ -528,13 +528,13 @@ export const PRODUCTS: Product[] = [
     tagline: 'Small Design. Big Possibilities.',
     shortDescription:
       'A remarkably compact desktop footprint engineered to pair effortlessly with your studio display and peripherals.',
-    heroImage: MEDIA_ASSETS.macMiniDark,
-    cardImage: MEDIA_ASSETS.macMiniDark,
+    heroImage: MEDIA_ASSETS.macMiniM4,
+    cardImage: MEDIA_ASSETS.macMiniM4,
     gallery: [
       {
-        src: MEDIA_ASSETS.macMiniDark,
-        alt: 'Compact machined aluminum desktop computer box emerging from darkness',
-        caption: 'Compact precision-machined chassis',
+        src: MEDIA_ASSETS.macMiniM4,
+        alt: 'Apple Mac mini (M4, 2024) in compact silver aluminum enclosure with front USB-C ports and 3.5mm headphone jack',
+        caption: 'Compact silver aluminum enclosure with front USB-C ports',
       },
       {
         src: MEDIA_ASSETS.macStudioPro,

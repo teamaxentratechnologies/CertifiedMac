@@ -397,10 +397,10 @@ export function MacMiniFilm() {
         <div className="mt-14 max-w-[960px] mx-auto relative">
           <div className="mini-mask-stage relative aspect-[16/9] rounded-2xl overflow-hidden bg-[#0B0B0E] will-change-transform">
             <MediaFrame
-              src={MEDIA_ASSETS.macMiniDark}
-              alt="Compact machined aluminum desktop computer box emerging from shadow"
+              src={MEDIA_ASSETS.macMiniM4}
+              alt="Apple Mac mini (M4, 2024) compact silver aluminum desktop with two front USB-C ports and 3.5mm headphone jack"
               className="w-full h-full"
-              filter="saturate(0.54) contrast(1.08)"
+              filter="saturate(0.68) contrast(1.06)"
               theme="dark"
               fallbackTitle="Mac mini"
             />

@@ -10,7 +10,6 @@ import { CartDrawer } from './components/cart/CartDrawer';
 import { Footer } from './components/footer/Footer';
 import { ScrollProgressBar } from './components/ui/MotionPrimitives';
 import { RouteErrorBoundary } from './components/ui/RouteErrorBoundary';
-import { NOT_FOUND_TITLE, resolveRoute } from './utils/routes';
 import { HomePage } from './pages/HomePage';
 
 // Route-level code splitting for secondary pages
@@ -42,13 +41,9 @@ function RouteFallback() {
 }
 
 function AppShell() {
-  const { path, isMalformed } = useRouter();
+  const { path, route } = useRouter();
   const { toastMessage, dismissToast } = useCart();
   const [searchOpen, setSearchOpen] = useState(false);
-
-  const route = isMalformed
-    ? { kind: 'not-found' as const, path, title: NOT_FOUND_TITLE, darkTop: true as const }
-    : resolveRoute(path);
 
   useSmoothScroll(path);
 
